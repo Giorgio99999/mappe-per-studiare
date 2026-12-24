@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyMap Offline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#172554;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:22px;font-weight:850}.logo span{color:#93c5fd}header p{margin:3px 0 0;color:#cbd5e1;font-size:12px}
+main{max-width:1450px;margin:auto;padding:16px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px}
+aside,.workspace{background:white;border:1px solid #e2e8f0;border-radius:15px;box-shadow:0 5px 22px #0f172a0a}
+aside{padding:16px;height:max-content}.workspace{padding:14px;min-width:0}
+h2{font-size:15px;margin:0 0 12px}.section{border-top:1px solid #edf1f6;padding:13px 0}.section:first-of-type{border-top:0;padding-top:0}
+label{display:block;font-size:12px;font-weight:700;color:#475569;margin:0 0 6px}
+input[type=file],input[type=text],textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:13px;background:#fff}
+textarea{min-height:68px;resize:vertical}input[type=color]{height:36px;width:100%;border:0;padding:0;background:transparent}
+button{border:0;border-radius:9px;padding:10px 12px;font-weight:700;cursor:pointer;background:#e8eef7;color:#1e293b;font-size:12px}
+button.primary{background:#2563eb;color:#fff}button.dark{background:#172554;color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.help{font-size:11px;color:#64748b;line-height:1.45;margin:7px 0 0}
+#board{height:min(76vh,850px);min-height:470px;position:relative;overflow:hidden;border:1px solid #dbe4f0;border-radius:12px;background-color:#f8fafc;background-image:radial-gradient(#d5deeb 1px,transparent 1px);background-size:18px 18px}
+#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.24;pointer-events:none;display:none}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{position:absolute;min-width:115px;max-width:230px;padding:10px 13px;border:2px solid #93c5fd;border-radius:12px;background:#eff6ff;color:#172554;box-shadow:0 4px 12px #0f172a12;cursor:grab;user-select:none;touch-action:none}
+.node.selected{outline:3px solid #f59e0b;outline-offset:2px}.node .nt{font-size:13px;font-weight:750;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:17px;cursor:text;user-select:text}.node .sub{font-size:11px;color:#475569;margin-top:4px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.node .del{position:absolute;right:-8px;top:-9px;border-radius:50%;width:22px;height:22px;padding:0;background:#ef4444;color:white;display:none}.node.selected .del{display:block}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:25px;color:#64748b;pointer-events:none}.status{font-size:12px;color:#64748b}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}aside{order:2}.workspace{order:1}#board{height:60vh;min-height:420px}}
+</style></head>
+<body>
+<header><div><div class="logo">Study<span>Map</span> Offline</div><p>Crea mappe concettuali senza connessione Internet</p></div><div style="font-size:12px;color:#dbeafe">100% locale · nessun account</div></header>
+<main>
+<aside>
+<h2>Strumenti</h2>
+<div class="section"><label for="photoFile">1. Foto del libro o degli appunti</label><input id="photoFile" type="file" accept="image/*">
+<p class="help">La foto viene mostrata come sfondo di riferimento. Rimane sul tuo dispositivo.</p>
+<div class="row" style="margin-top:8px"><button id="togglePhoto" disabled>Mostra/nascondi</button><button id="removePhoto" disabled>Rimuovi foto</button></div></div>
+<div class="section"><label for="title">2. Nuovo concetto</label><input id="title" type="text" placeholder="Es. La fotosintesi">
+<div style="height:7px"></div><textarea id="detail" placeholder="Spiegazione, definizione o parole chiave"></textarea>
+<div style="height:7px"></div><div class="row"><input id="color" type="color" value="#dbeafe" aria-label="Colore riquadro"><button class="primary" id="add">＋ Aggiungi riquadro</button></div></div>
+<div class="section"><label>3. Collega i concetti</label><button id="connect" style="width:100%">↗ Collega due riquadri</button><p class="help">Premi il pulsante, seleziona il primo riquadro e poi il secondo.</p>
+<div style="height:7px"></div><button id="delete" style="width:100%">Elimina riquadro selezionato</button></div>
+<div class="section"><div class="row"><button id="export" class="dark" disabled>↓ Esporta PNG</button><button id="clear">Svuota mappa</button></div>
+<p class="help">Trascina i riquadri per spostarli. Tocca il testo per modificarlo direttamente.</p></div>
+<div class="section"><b style="font-size:12px">Funziona senza Internet</b><p class="help">Non usa librerie, servizi esterni o account. Per creare riquadri dal contenuto della foto, trascrivi o copia manualmente i concetti.</p></div>
+</aside>
+<section class="workspace"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:11px"><b style="font-size:14px">La tua mappa</b><span id="status" class="status">Aggiungi il primo concetto</span></div>
+<div id="board"><img id="photo" alt="Foto di riferimento"><svg id="links"></svg><div id="empty" class="empty"><div><b>Inizia la tua mappa</b><br>Carica una foto e aggiungi i concetti nei riquadri.</div></div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),board=$('board'),photo=$('photo'),svg=$('links');
+let nodes=[],edges=[],selected=null,connectMode=false,photoShown=true,drag=null;
+const say=t=>$('status').textContent=t;
+const find=id=>nodes.find(n=>n.id===id);
+function render(){
+ board.querySelectorAll('.node').forEach(el=>el.remove());$('empty').style.display=nodes.length?'none':'grid';
+ nodes.forEach(n=>{
+  const el=document.createElement('div');el.className='node'+(selected===n.id?' selected':'');el.style.left=n.x+'%';el.style.top=n.y+'%';el.style.background=n.color;
+  const t=document.createElement('div');t.className='nt';t.contentEditable='true';t.textContent=n.title;t.addEventListener('input',()=>n.title=t.textContent);t.addEventListener('pointerdown',e=>e.stopPropagation());
+  const d=document.createElement('div');d.className='sub';d.contentEditable='true';d.textContent=n.detail;t.addEventListener('pointerdown',e=>e.stopPropagation());d.addEventListener('input',()=>n.detail=d.textContent);d.addEventListener('pointerdown',e=>e.stopPropagation());
+  const del=document.createElement('button');del.className='del';del.textContent='×';del.onclick=e=>{e.stopPropagation();nodes=nodes.filter(x=>x.id!==n.id);edges=edges.filter(x=>x.a!==n.id&&x.b!==n.id);if(selected===n.id)selected=null;render()};
+  el.append(t,d,del);
+  el.addEventListener('pointerdown',e=>moveStart(e,n));
+  el.addEventListener('click',e=>{e.stopPropagation();if(connectMode){if(selected===null){selected=n.id;say('Ora seleziona il secondo riquadro.')}else if(selected!==n.id){edges.push({a:selected,b:n.id});selected=null;connectMode=false;say('Collegamento creato.')}else{selected=null;say('Selezione annullata.')}render()}else{selected=n.id;render()}});
+  board.appendChild(el);
+ });drawEdges();$('export').disabled=!nodes.length;
+}
+function moveStart(e,n){if(e.target.isContentEditable||e.target.tagName==='BUTTON')return;selected=n.id;const r=board.getBoundingClientRect();drag={n,px:e.clientX,py:e.clientY,x:n.x,y:n.y,w:r.width,h:r.height};e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.onpointermove=ev=>{if(!drag)return;n.x=Math.max(0,Math.min(86,drag.x+(ev.clientX-drag.px)/drag.w*100));n.y=Math.max(0,Math.min(90,drag.y+(ev.clientY-drag.py)/drag.h*100));e.currentTarget.style.left=n.x+'%';e.currentTarget.style.top=n.y+'%';drawEdges()};e.currentTarget.onpointerup=()=>{drag=null;e.currentTarget.onpointermove=null}}
+function drawEdges(){svg.setAttribute('viewBox',`0 0 ${board.clientWidth} ${board.clientHeight}`);svg.innerHTML='';edges.forEach(e=>{const a=find(e.a),b=find(e.b);if(!a||!b)return;const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1',a.x/100*board.clientWidth+60);l.setAttribute('y1',a.y/100*board.clientHeight+25);l.setAttribute('x2',b.x/100*board.clientWidth+60);l.setAttribute('y2',b.y/100*board.clientHeight+25);l.setAttribute('stroke','#64748b');l.setAttribute('stroke-width','2.5');svg.appendChild(l)})}
+function addNode(title,detail,color,x,y){nodes.push({id:Date.now()+Math.random(),title,detail,color,x:x??12+Math.random()*65,y:y??12+Math.random()*65});render()}
+$('add').onclick=()=>{const t=$('title').value.trim();if(!t)return alert('Scrivi il nome del concetto.');addNode(t,$('detail').value,$('color').value);$('title').value='';$('detail').value='';say('Riquadro aggiunto: puoi modificarlo e spostarlo.')};
+$('connect').onclick=()=>{if(nodes.length<2)return alert('Aggiungi almeno due concetti.');connectMode=true;selected=null;render();say('Seleziona il primo riquadro e poi il secondo.')};
+$('delete').onclick=()=>{if(selected===null)return;nodes=nodes.filter(n=>n.id!==selected);edges=edges.filter(e=>e.a!==selected&&e.b!==selected);selected=null;render();say('Riquadro eliminato.')};
+$('clear').onclick=()=>{if(confirm('Vuoi svuotare tutta la mappa?')){nodes=[];edges=[];selected=null;render();say('Mappa svuotata.')}};
+$('photoFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return alert('Scegli un file immagine.');const reader=new FileReader();reader.onload=()=>{photo.src=reader.result;photo.style.display='block';photo.style.opacity='.24';photoShown=true;$('togglePhoto').disabled=$('removePhoto').disabled=false;say('Foto caricata. Ora aggiungi i concetti manualmente.')};reader.readAsDataURL(f)};
+$('togglePhoto').onclick=()=>{photoShown=!photoShown;photo.style.opacity=photoShown?'.24':'0'};
+$('removePhoto').onclick=()=>{photo.src='';photo.style.display='none';$('photoFile').value='';$('togglePhoto').disabled=$('removePhoto').disabled=true;say('Foto rimossa.')};
+$('export').onclick=()=>{const w=board.clientWidth,h=board.clientHeight,s=2,c=document.createElement('canvas');c.width=w*s;c.height=h*s;const x=c.getContext('2d');x.scale(s,s);x.fillStyle='#f8fafc';x.fillRect(0,0,w,h);
+if(photo.src&&photoShown){try{x.globalAlpha=.24;x.drawImage(photo,0,0,w,h);x.globalAlpha=1}catch(e){}}
+edges.forEach(e=>{const a=find(e.a),b=find(e.b);if(!a||!b)return;x.beginPath();x.moveTo(a.x/100*w+60,a.y/100*h+25);x.lineTo(b.x/100*w+60,b.y/100*h+25);x.strokeStyle='#64748b';x.lineWidth=2.5;x.stroke()});
+nodes.forEach(n=>{const px=n.x/100*w,py=n.y/100*h;x.font='bold 13px system-ui';const lines=n.title.split('\n'),detail=n.detail.split('\n'),ww=Math.max(115,Math.min(230,Math.max(...lines.map(v=>x.measureText(v).width))+26)),hh=22+lines.length*17+(n.detail?detail.length*14+4:0);x.beginPath();x.roundRect(px,py,ww,hh,12);x.fillStyle=n.color;x.fill();x.lineWidth=2;x.strokeStyle='#93c5fd';x.stroke();x.fillStyle='#172554';lines.forEach((v,i)=>x.fillText(v,px+12,py+21+i*17));x.font='11px system-ui';x.fillStyle='#475569';detail.forEach((v,i)=>x.fillText(v,px+12,py+22+lines.length*17+i*14))});
+const a=document.createElement('a');a.download='mappa-di-studio.png';a.href=c.toDataURL('image/png');a.click()};
+window.addEventListener('resize',drawEdges);
+</script></body></html>
